@@ -18,15 +18,42 @@ nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--surface
 button{flex:1;min-height:48px;border:0;border-radius:12px;background:none;color:var(--lav);font:inherit;font-size:.8rem}
 button[aria-current]{background:var(--sky);color:var(--gold)}
 button:focus-visible{outline:2px solid var(--gold)}
+[hidden]{display:none!important}
+ul{list-style:none;padding:0}
+li{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--surface);border-radius:12px;padding:10px 14px;margin-bottom:8px}
+small{display:block;color:var(--lav)}
+.main{background:var(--gold);color:var(--sky);width:100%;font-size:1rem}
+.plain{flex:none}
+label{display:block;margin:12px 0}
+input:not([type=checkbox]),select{display:block;width:100%;min-height:44px;background:var(--surface);color:var(--moon);border:1px solid var(--lav);border-radius:8px;padding:8px;font:inherit}
+fieldset{border:0;padding:0}
+fieldset label{display:inline-block;margin:6px 12px 6px 0}
 </style>
 </head>
 <body>
 <header><h1>Cosmo</h1><p>Your own little universe.</p></header>
-<main><h2 id="title"></h2><p id="text"></p></main>
+<main><h2 id="title"></h2><p id="text"></p>
+<section id="today">
+<button class="main" id="add">Add activity</button>
+<form id="form" hidden novalidate>
+<label>Name<input name="title" placeholder="Hair oiling"></label>
+<label>Repeats<select name="type"><option value="once">Once</option><option value="weekdays">On certain weekdays</option><option value="every">Every few days</option></select></label>
+<label id="dateField"><span id="dateLabel">Date</span><input type="date" name="date"></label>
+<fieldset id="daysField"><legend>Weekdays</legend><label><input type="checkbox" name="day" value="1"> Mon</label><label><input type="checkbox" name="day" value="2"> Tue</label><label><input type="checkbox" name="day" value="3"> Wed</label><label><input type="checkbox" name="day" value="4"> Thu</label><label><input type="checkbox" name="day" value="5"> Fri</label><label><input type="checkbox" name="day" value="6"> Sat</label><label><input type="checkbox" name="day" value="0"> Sun</label></fieldset>
+<label id="everyField">Number of days between<input type="number" name="every" min="1" value="3"></label>
+<p id="error" role="alert"></p>
+<button class="main" type="submit">Save activity</button>
+<button type="button" id="cancel">Cancel</button>
+</form>
+<ul id="due"></ul>
+<h2>Coming up</h2>
+<ul id="later"></ul>
+</section>
+</main>
 <nav id="nav"></nav>
 <script>
 const pages = {
-  Today: 'Your personal care activities will appear here.',
+  Today: '',
   Treats: 'Your treat countdowns will appear here.',
   Workout: 'Your workout shuffle will appear here.',
   Quotes: 'Your quotes will appear here.',
@@ -36,6 +63,7 @@ const nav = document.getElementById('nav');
 function show(name) {
   document.getElementById('title').textContent = name;
   document.getElementById('text').textContent = pages[name];
+  document.getElementById('today').hidden = name !== 'Today';
   for (const b of nav.children) b.toggleAttribute('aria-current', b.textContent === name);
 }
 for (const name of Object.keys(pages)) {
@@ -47,5 +75,7 @@ for (const name of Object.keys(pages)) {
 show('Today');
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
+<script src="db.js"></script>
+<script src="today.js"></script>
 </body>
 </html>
