@@ -28,12 +28,24 @@ label{display:block;margin:12px 0}
 input:not([type=checkbox]),select{display:block;width:100%;min-height:44px;background:var(--surface);color:var(--moon);border:1px solid var(--lav);border-radius:8px;padding:8px;font:inherit}
 fieldset{border:0;padding:0}
 fieldset label{display:inline-block;margin:6px 12px 6px 0}
+li{flex-wrap:wrap;gap:4px}
+li>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.tools{display:flex;flex-wrap:wrap;width:100%;align-items:center}
+.tools input{flex:1 1 100%}
+.card{background:var(--surface);border-radius:12px;padding:14px;margin-bottom:12px}
+.big{font:1.4rem Georgia,serif;margin:8px 0}
+.day{display:inline-block;margin:0 12px 0 0}
+details{margin:12px 0}
+summary{min-height:44px;color:var(--lav);padding-top:10px}
+textarea{width:100%;background:var(--surface);color:var(--moon);border:1px solid var(--lav);border-radius:8px;padding:8px;font:inherit}
+.card textarea,.card input:not([type=checkbox]),.card select{background:var(--sky)}
 </style>
 </head>
 <body>
 <header><h1>Cosmo</h1><p>Your own little universe.</p></header>
 <main><h2 id="title"></h2><p id="text"></p>
 <section id="today">
+<div class="card" id="office"></div>
 <button class="main" id="add">Add activity</button>
 <form id="form" hidden novalidate>
 <label>Name<input name="title" placeholder="Hair oiling"></label>
@@ -45,25 +57,29 @@ fieldset label{display:inline-block;margin:6px 12px 6px 0}
 <button class="main" type="submit">Save activity</button>
 <button type="button" id="cancel">Cancel</button>
 </form>
+<p id="undo" role="status" hidden><span id="undoText"></span> <button type="button" id="undoButton">Undo</button></p>
 <ul id="due"></ul>
 <h2>Coming up</h2>
 <ul id="later"></ul>
+<details><summary>Backup</summary><button type="button" id="export">Export backup</button><label>Restore from a file<input type="file" id="import" accept=".json"></label></details>
 </section>
+<section id="p-Treats" data-page hidden></section><section id="p-Workout" data-page hidden></section><section id="p-Quotes" data-page hidden></section><section id="p-Mission" data-page hidden></section>
 </main>
 <nav id="nav"></nav>
 <script>
 const pages = {
   Today: '',
-  Treats: 'Your treat countdowns will appear here.',
-  Workout: 'Your workout shuffle will appear here.',
-  Quotes: 'Your quotes will appear here.',
-  Mission: 'Mission Control will appear here.'
+  Treats: '',
+  Workout: '',
+  Quotes: '',
+  Mission: '',
 };
 const nav = document.getElementById('nav');
 function show(name) {
   document.getElementById('title').textContent = name;
   document.getElementById('text').textContent = pages[name];
   document.getElementById('today').hidden = name !== 'Today';
+  for (const x of document.querySelectorAll('[data-page]')) x.hidden = x.id !== 'p-' + name;
   for (const b of nav.children) b.toggleAttribute('aria-current', b.textContent === name);
 }
 for (const name of Object.keys(pages)) {
@@ -77,5 +93,6 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
 <script src="db.js"></script>
 <script src="today.js"></script>
+<script src="more.js"></script>
 </body>
 </html>
