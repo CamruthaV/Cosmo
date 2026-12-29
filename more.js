@@ -4,7 +4,6 @@ const pick = (list, avoid = []) => {
   const from = pool.length ? pool : list;
   return from[Math.floor(Math.random() * from.length)];
 };
-const CATS = ['Distraction', 'Physical reset', 'Reality check', 'Bigger picture', 'Comfort'];
 let S = {
   treats: { Chocolate: { date: '', n: 1, unit: 'weeks' }, 'Special treat': { date: '', n: 1, unit: 'months' } },
   workouts: { Morning: ['Walk', 'Yoga', 'Strength', 'Dance'], Evening: ['Stretching', 'Walk', 'Pilates'] },
@@ -110,16 +109,136 @@ function renderQuotes() {
     editor('Edit quotes', S.quotes, l => { S.quotes = l; save(); }));
 }
 
-let idea;
+const DEF = {
+  stotras: ['Vishnu Sahasranama = 108', 'Venkateswara Suprabhatam = 29', 'Venkateswara Stotram = 11', 'Venkateswara Prapatti = 16', 'Venkateswara Mangalasasanam = 14'],
+  task: '',
+  cheers: {
+    craving: ['Cravings: 0. You: 1.', 'That snack had big plans. You had bigger ones.', 'The cafeteria will survive without you.', 'The snack is telling everyone you ghosted it.', 'Well, well. Someone has self-control today.', 'That wasn’t easy, and you did it anyway.', 'You gave yourself a moment, and it paid off.'],
+    work: ['Procrastination filed a complaint. Request denied.', 'Look at you, actually doing the thing.', 'Who are you, and what have you done with the procrastinator?', 'Ten whole minutes. Should we alert the newspapers?', 'Starting was the hard part. You’ve done it.', 'That wasn’t easy, and you did it anyway.', 'Quietly proud of you for this one.']
+  },
+  mc: {
+    Anywhere: ['Play one favourite song, all the way through.', 'Count back from 100 in sevens.', 'Find five things around you of one colour.', 'If you feel like it, message someone.'],
+    Walking: ['Walk one more lap before you decide.', 'Sip some cold water, if you have it with you.'],
+    Office: ['Drink a glass of cold water.'],
+    Home: ['Drink a glass of cold water.', 'Take a shower.', 'Brush your teeth.']
+  }
+};
+const G = '#game', W = 10 * 60000;
+let view = null, place, idea, game, cheer;
+const go = v => { view = v; idea = game = null; renderMission(); };
+const main = (text, onclick) => el('button', { type: 'button', className: 'main', textContent: text, onclick });
+const big = text => el('p', { className: 'big', textContent: text });
+const clock = () => { const s = Math.max(0, Math.ceil(((S.timer?.end || 0) - Date.now()) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const running = () => S.timer && Date.now() < S.timer.end;
+function setTimer(t) { S.timer = t; saveState(S); }
+setInterval(() => {
+  const t = $('timer');
+  if (!t) return;
+  if (running()) t.textContent = clock(); else renderMission();
+}, 1000);
+function celebrate(kind) {
+  cheer = pick((S.cheers || DEF.cheers)[kind], [S.lastCheer]);
+  S.lastCheer = cheer;
+  setTimer(null);
+  go('cheer');
+}
+
+function suggest() {
+  const mc = S.mc || DEF.mc;
+  const stotras = (S.stotras || DEF.stotras).map(x => x.split('=')).filter(x => Number(x[1]) >= 1);
+  const pool = [...mc.Anywhere, ...(place === 'Anywhere' ? [] : mc[place]), ...stotras.map(x => 'stotra:' + x[0].trim()), ...(place === 'Office' || place === 'Home' ? [G] : [])];
+  idea = pick(pool, [idea && idea.key]);
+  let text = idea, key = idea;
+  if (idea.startsWith('stotra:')) {
+    const x = stotras.find(x => x[0].trim() === idea.slice(7));
+    text = `${x[0].trim()}: recite verse ${1 + Math.floor(Math.random() * Math.floor(x[1]))}.`;
+  }
+  game = key === G ? (Math.random() < 0.5 ? gridGame() : memoryGame()) : null;
+  idea = { key, text: game ? '' : text };
+  setTimer({ kind: 'craving', end: running() && S.timer.kind === 'craving' ? S.timer.end : Date.now() + W, text: idea.text });
+  view = 'idea';
+  renderMission();
+}
+
+function gridGame() {
+  let next = 1;
+  const nums = Array.from({ length: 25 }, (_, i) => i + 1).sort(() => Math.random() - 0.5);
+  const info = big('Tap 1 to 25 in order.');
+  return el('div', {}, info, el('div', { className: 'grid' }, ...nums.map(n => {
+    const b = button(n, () => {
+      if (n !== next) return;
+      b.disabled = true;
+      if (++next > 25) info.textContent = 'Done. Well held.';
+    });
+    return b;
+  })));
+}
+function memoryGame() {
+  const seq = Array.from({ length: 6 }, () => 1 + Math.floor(Math.random() * 9)).join('');
+  let typed = '';
+  const info = big('Remember: ' + seq);
+  const keys = el('div', { className: 'grid', hidden: true }, ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => button(n, () => {
+    if (typed.length >= 6) return;
+    typed += n;
+    info.textContent = typed.length < 6 ? typed : typed === seq ? 'Got it.' : 'It was ' + seq + '.';
+  })));
+  setTimeout(() => { info.textContent = 'Tap it back.'; keys.hidden = false; }, 4000);
+  return el('div', {}, info, keys);
+}
+
 function renderMission() {
-  const all = () => CATS.flatMap(c => S.ideas[c]);
-  const surprise = () => { idea = pick(all(), [idea]); renderMission(); };
-  const out = [];
-  if (idea) {
-    out.push(el('div', { className: 'card' }, el('small', { textContent: CATS.find(c => S.ideas[c].includes(idea)) || '' }),
-      el('p', { className: 'big', textContent: idea }), button('Another one', surprise), button('Close', () => { idea = null; renderMission(); })));
-  } else out.push(el('button', { className: 'main', textContent: 'Surprise me', onclick: surprise }));
-  for (const c of CATS) out.push(editor(c, S.ideas[c], l => { S.ideas[c] = l; save(); }));
+  const out = [], start = () => go('place');
+  const ask = (q, yes, no) => out.push(big(q), main('Yes', yes), main('No', no));
+  if (S.timer && Date.now() - S.timer.end > 3 * 3600000) setTimer(null);
+  if (S.timer && !running()) {
+    const kind = S.timer.kind;
+    const end = v => { setTimer(null); go(v); };
+    if (kind === 'craving') out.push(big('Time’s up. Has the craving passed?'), main('It passed', () => celebrate(kind)),
+      main('Another round', () => end('place')), button('Go and have it', () => end('enjoy')));
+    else out.push(big('Time’s up. Did you get started?'), main('Yes', () => celebrate(kind)), main('Another round', () => end('work')), button('Close', () => end(null)));
+    return $('p-Mission').replaceChildren(...out);
+  }
+  if (view === 'idea' && !S.timer) view = null;
+  if (view === 'cheer') out.push(big(cheer));
+  if (!view) {
+    if (running()) out.push(el('div', { className: 'card' }, big(S.timer.text || 'Countdown running.'), el('b', { id: 'timer', textContent: clock() }),
+      button('Cancel timer', () => { setTimer(null); renderMission(); })));
+    out.push(main('Craving', start), main('Get me to the gym', () => go('gym')), main('Stop procrastinating', () => go('work')));
+    const mc = S.mc || DEF.mc;
+    for (const k in mc) out.push(editor('Distractions: ' + k, mc[k], l => { S.mc = { ...mc, [k]: l }; save(); }));
+    const cheers = S.cheers || DEF.cheers;
+    for (const [k, label] of [['craving', 'Cheers: craving'], ['work', 'Cheers: procrastination']])
+      out.push(editor(label, cheers[k], l => { S.cheers = { ...cheers, [k]: l }; save(); }));
+    out.push(editor('Stotras (Name = verses)', S.stotras || DEF.stotras, l => { S.stotras = l; save(); }));
+  }
+  if (view === 'place') {
+    out.push(main('Surprise me', () => { place = 'Anywhere'; suggest(); }), big('Or, where are you?'), ...['Walking', 'Office', 'Home'].map(p => main(p, () => { place = p; suggest(); })),
+      button('Help me figure it out', () => go('meal')));
+  }
+  if (view === 'meal') ask('Have you had a proper meal in the last few hours?', () => go('water'), () => go('eat'));
+  if (view === 'water') ask('Have you had some water recently?', () => go('bored'), () => go('drink'));
+  if (view === 'bored') ask('Are you bored or putting something off?', () => go('work'), start);
+  if (view === 'eat') out.push(big('Go and eat something decent. That is hunger, and it is fine.'));
+  if (view === 'drink') out.push(big('Start with a glass of water.'), main('Still want it', start));
+  if (view === 'enjoy') out.push(big('Enjoy it. No guilt.'));
+  if (view === 'idea') {
+    if (idea.text) out.push(big(idea.text));
+    if (game) out.push(game);
+    out.push(el('p', {}, 'Decide after ', el('b', { id: 'timer', textContent: clock() })));
+    out.push(main('Another one', suggest));
+  }
+  if (view === 'gym') out.push(big('I know it is hard. Just put on your clothes.'), main('Done', () => go('shoes')),
+    button('I am unwell or barely slept', () => go('rest')));
+  if (view === 'shoes') out.push(big('Now shoes and water.'));
+  if (view === 'rest') out.push(big('Then resting is fine today.'));
+  if (view === 'work') {
+    const task = el('input', { value: S.task || '', placeholder: 'e.g. certification prep', onchange: () => { S.task = task.value.trim(); save(); } });
+    out.push(el('label', {}, 'Current task', task), big(S.task ? `Open ${S.task} and read one page.` : 'Open your notes and read one page.'));
+    if (running() && S.timer.kind === 'work') out.push(el('p', { id: 'timer', className: 'big', textContent: clock() }),
+      button('Cancel timer', () => { setTimer(null); renderMission(); }));
+    else out.push(main('Start 10 minutes', () => { setTimer({ kind: 'work', end: Date.now() + W, text: S.task }); renderMission(); }));
+  }
+  if (view) out.push(button('Close', () => go(null)));
   $('p-Mission').replaceChildren(...out);
 }
 
@@ -139,6 +258,7 @@ $('import').onchange = async e => {
   e.target.value = '';
 };
 
-loadState().then(saved => { S = { ...S, ...saved }; renderAll(); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { renderAll(); renderToday(); } });
+const toTimer = () => { if (S.timer && !running()) show('Mission'); };
+loadState().then(saved => { S = { ...S, ...saved }; renderAll(); if (S.timer) show('Mission'); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { renderAll(); renderToday(); toTimer(); } });
 navigator.storage?.persist?.();

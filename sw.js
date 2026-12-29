@@ -1,5 +1,5 @@
 // Network first, so updates show up; saved copy when offline.
-const CACHE = 'cosmo-v4';
+const CACHE = 'cosmo-v7';
 const FILES = ['./', 'index.html', 'db.js', 'today.js', 'more.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
