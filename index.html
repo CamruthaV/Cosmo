@@ -44,6 +44,7 @@ textarea{width:100%;background:var(--surface);color:var(--moon);border:1px solid
 .grid button:disabled{opacity:.25}
 #p-Mission .main{margin-bottom:10px}
 </style>
+<link rel="stylesheet" href="look.css">
 </head>
 <body>
 <header><h1>Cosmo</h1><p>Your own little universe.</p></header>
@@ -65,7 +66,7 @@ textarea{width:100%;background:var(--surface);color:var(--moon);border:1px solid
 <ul id="due"></ul>
 <h2>Coming up</h2>
 <ul id="later"></ul>
-<details><summary>Backup</summary><button type="button" id="export">Export backup</button><label>Restore from a file<input type="file" id="import" accept=".json"></label></details>
+<details class="edit"><summary>Backup</summary><button type="button" id="export">Export backup</button><label>Restore from a file<input type="file" id="import" accept=".json"></label></details>
 </section>
 <section id="p-Treats" data-page hidden></section><section id="p-Workout" data-page hidden></section><section id="p-Quotes" data-page hidden></section><section id="p-Mission" data-page hidden></section>
 </main>
@@ -97,6 +98,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
 <script src="db.js"></script>
 <script src="today.js"></script>
+<script src="look.js"></script>
 <script src="more.js"></script>
 </body>
 </html>

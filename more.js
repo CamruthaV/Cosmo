@@ -22,7 +22,7 @@ const save = () => saveState(S).then(renderAll);
 function editor(label, lines, onsave) {
   const box = el('textarea', { rows: 6, value: lines.join('\n') });
   box.setAttribute('aria-label', label);
-  return el('details', {}, el('summary', { textContent: label }), el('small', { textContent: 'One per line' }), box,
+  return el('details', { className: 'edit' }, el('summary', { textContent: label }), el('small', { textContent: 'One per line' }), box,
     button('Save list', () => onsave(box.value.split('\n').map(x => x.trim()).filter(Boolean))));
 }
 
@@ -89,7 +89,10 @@ function renderTreats() {
     const n = el('input', { type: 'number', min: 1, value: t.n });
     const unit = el('select', {}, new Option('weeks'), new Option('months'));
     unit.value = t.unit;
-    return el('div', { className: 'card' }, el('b', { textContent: name }),
+    const p = !next ? 0 : Math.min(1, Math.max(.08, 1 - left / (t.n * (t.unit === 'weeks' ? 7 : 30))));
+    const moon = el('span', { innerHTML: svg(56, 56, `<clipPath id="c-${name[0]}"><circle cx="28" cy="28" r="28"/></clipPath><circle cx="28" cy="28" r="28" fill="#2b2f63"/><circle cx="${84 - 56 * p}" cy="28" r="28" fill="#e8c988" clip-path="url(#c-${name[0]})"/>`, 'style="display:block"') });
+    moon.className = next && left === 0 ? 'moon full' : 'moon';
+    return el('div', { className: 'card' }, moon, el('b', { textContent: name }),
       el('p', { className: 'big', textContent: !next ? 'No date yet' : left === 0 ? 'Today!' : `${left} day${left === 1 ? '' : 's'} to go` }),
       el('small', { textContent: next ? nice(next) : '' }),
       el('details', {}, el('summary', { textContent: 'Set date' }), el('label', {}, 'Next date', date), el('label', {}, 'Repeat every', n, unit),
@@ -104,7 +107,8 @@ function renderTreats() {
 let quote;
 function renderQuotes() {
   if (!S.quotes.includes(quote)) quote = pick(S.quotes);
-  $('p-Quotes').replaceChildren(el('p', { className: 'big', textContent: quote || 'Add a quote below.' }),
+  $('p-Quotes').replaceChildren(el('div', { innerHTML: svg(200, 50, '<path d="M40 18l3 9 9 3-9 3-3 9-3-9-9-3 9-3zM100 2l4 13 13 4-13 4-4 13-4-13-13-4 13-4zM160 24l2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/>', 'class="spark"') }),
+    el('p', { className: 'big quote', textContent: quote || 'Tap the gear to add a quote.' }),
     button('Shuffle', () => { quote = pick(S.quotes, [quote]); renderQuotes(); }),
     editor('Edit quotes', S.quotes, l => { S.quotes = l; save(); }));
 }
@@ -129,12 +133,18 @@ const go = v => { view = v; idea = game = null; renderMission(); };
 const main = (text, onclick) => el('button', { type: 'button', className: 'main', textContent: text, onclick });
 const big = text => el('p', { className: 'big', textContent: text });
 const clock = () => { const s = Math.max(0, Math.ceil(((S.timer?.end || 0) - Date.now()) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const gone = () => 1 - (S.timer.end - Date.now()) / W;
+function orbit() {
+  const o = el('div', { className: 'orbit' }, el('i'), el('span', { id: 'timer', textContent: clock() }));
+  o.style.setProperty('--p', gone());
+  return o;
+}
 const running = () => S.timer && Date.now() < S.timer.end;
 function setTimer(t) { S.timer = t; saveState(S); }
 setInterval(() => {
   const t = $('timer');
   if (!t) return;
-  if (running()) t.textContent = clock(); else renderMission();
+  if (running()) { t.textContent = clock(); t.parentNode.style.setProperty('--p', gone()); } else renderMission();
 }, 1000);
 function celebrate(kind) {
   cheer = pick((S.cheers || DEF.cheers)[kind], [S.lastCheer]);
@@ -199,9 +209,9 @@ function renderMission() {
     return $('p-Mission').replaceChildren(...out);
   }
   if (view === 'idea' && !S.timer) view = null;
-  if (view === 'cheer') out.push(big(cheer));
+  if (view === 'cheer') out.push(el('div', { innerHTML: svg(300, 150, '<path d="M20 15L230 105" stroke="#b7b9f5" stroke-width="3" opacity=".6"/><path d="M240 86l6 15 16 2-12 10 4 16-14-9-14 9 4-16-12-10 16-2z" fill="#e8c988"/>', 'class="shoot"') }), big(cheer));
   if (!view) {
-    if (running()) out.push(el('div', { className: 'card' }, big(S.timer.text || 'Countdown running.'), el('b', { id: 'timer', textContent: clock() }),
+    if (running()) out.push(el('div', { className: 'card' }, big(S.timer.text || 'Countdown running.'), orbit(),
       button('Cancel timer', () => { setTimer(null); renderMission(); })));
     out.push(main('Craving', start), main('Get me to the gym', () => go('gym')), main('Stop procrastinating', () => go('work')));
     const mc = S.mc || DEF.mc;
@@ -224,7 +234,7 @@ function renderMission() {
   if (view === 'idea') {
     if (idea.text) out.push(big(idea.text));
     if (game) out.push(game);
-    out.push(el('p', {}, 'Decide after ', el('b', { id: 'timer', textContent: clock() })));
+    out.push(orbit());
     out.push(main('Another one', suggest));
   }
   if (view === 'gym') out.push(big('I know it is hard. Just put on your clothes.'), main('Done', () => go('shoes')),
@@ -234,7 +244,7 @@ function renderMission() {
   if (view === 'work') {
     const task = el('input', { value: S.task || '', placeholder: 'e.g. certification prep', onchange: () => { S.task = task.value.trim(); save(); } });
     out.push(el('label', {}, 'Current task', task), big(S.task ? `Open ${S.task} and read one page.` : 'Open your notes and read one page.'));
-    if (running() && S.timer.kind === 'work') out.push(el('p', { id: 'timer', className: 'big', textContent: clock() }),
+    if (running() && S.timer.kind === 'work') out.push(orbit(),
       button('Cancel timer', () => { setTimer(null); renderMission(); }));
     else out.push(main('Start 10 minutes', () => { setTimer({ kind: 'work', end: Date.now() + W, text: S.task }); renderMission(); }));
   }

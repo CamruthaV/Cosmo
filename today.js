@@ -25,7 +25,7 @@ function fill(list, items, detail, empty) {
   for (const a of items) {
     const li = document.createElement('li');
     const text = document.createElement('span');
-    text.append(a.name, Object.assign(document.createElement('small'), { textContent: detail(a) }));
+    text.append(a.name, Object.assign(document.createElement('small'), { textContent: detail(a), className: a.nextDue < iso(new Date()) ? 'late' : '' }));
     const more = button('More', () => {
       tools.hidden = !tools.hidden;
     });
